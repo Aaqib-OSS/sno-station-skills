@@ -645,6 +645,19 @@ case_receipt() {
 }
 check "receipt lists killed and failed runs under 'not actually covered'" case_receipt
 
+case_receipt_runless_line() {
+    local ledger="$ROOT/ledger-receipt-runless.jsonl" out="$ROOT/receipt-runless.out" err="$ROOT/receipt-runless.err" rc=0
+    printf '%s\n' \
+        '{"event":"start","run":"complete-run","ts":"2026-12-21T00:00:00Z","round":1,"cap":1,"targets":[]}' \
+        '{"event":"end","run":"complete-run","ts":"2026-12-21T00:00:01Z","outcome":"success"}' \
+        '{"event":"start","ts":"2026-12-21T00:00:02Z","round":1,"cap":1,"targets":[]}' > "$ledger"
+    STATS_FILE="$ledger" bash "$RECEIPT" --since all >"$out" 2>"$err" || rc=$?
+    [[ "$rc" -eq 0 ]] || return 1
+    head -n 1 "$out" | grep -q '1 run(s)' || return 1
+    ! grep -q 'Traceback' "$err"
+}
+check "receipt skips start lines without a run field" case_receipt_runless_line
+
 # ---- 12. --check turns the receipt into a gate; a clean ledger passes -------
 case_receipt_check() {
     local rc=0
