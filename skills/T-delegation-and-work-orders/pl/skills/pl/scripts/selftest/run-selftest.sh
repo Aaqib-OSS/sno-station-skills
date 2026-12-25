@@ -246,6 +246,25 @@ for flag in --journey --grace-mins --stall-mins --max-hours --gpus --tick-secs; 
     fi
 done
 
+(
+    cd -- "$test_dir"
+    printf '%s\n' '#!/usr/bin/env bash' 'printf "0, 9, 1024\n"' >nvidia-smi
+    chmod +x nvidia-smi
+    export GPU_WATCH_SMI="$PWD/nvidia-smi" SNO_SCRATCH="$PWD/state" GPU_WATCH_ACTIVE_PCT=010
+    unset GPU_WATCH_GRACE_SECS GPU_WATCH_STALL_SECS
+    for sample in 1 2; do
+        status=0
+        bash "$selftest_dir/../gpu-watch.sh" --grace-mins 010 --stall-mins 08 --max-hours 09 --tick-secs 0480 \
+            >stdout 2>stderr || status=$?
+        if [[ "$status" -ne 0 || -s stderr ]] ||
+            { [[ "$sample" -eq 2 ]] && ! grep -Fq 'elapsed=8min samples=2 active-streak=0' stdout; }; then
+            printf 'gpu-watch.sh: expected decimal inputs, exit 0 and empty stderr on sample %s, got exit %s\n' "$sample" "$status" >&2
+            cat -- stdout stderr >&2
+            exit 1
+        fi
+    done
+)
+
 for flag in --callsign --pid --checkout --runtime --session-file --stale-seconds; do
     status=0
     HOME="$test_dir/home" bash "$selftest_dir/../exec-state.sh" "$flag" \
