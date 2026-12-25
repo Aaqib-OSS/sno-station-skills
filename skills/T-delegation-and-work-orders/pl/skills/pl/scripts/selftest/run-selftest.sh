@@ -327,6 +327,16 @@ for flag in --log --repo --pl --cos --journey --stall-min --tick-secs --from; do
     fi
 done
 
+status=0
+SNO_SCRATCH="$test_dir/scratch" bash "$selftest_dir/../exec-sentinel.sh" \
+    --log "$test_dir/never.log" --repo "$test_dir" --pl a --cos b --stall-min 010 --tick-secs 08 \
+    >"$test_dir/stdout" 2>"$test_dir/stderr" || status=$?
+if [[ $status != 0 || -s "$test_dir/stderr" ]] || ! grep -q 'stall=0/75$' "$test_dir/stdout"; then
+    printf 'exec-sentinel: expected decimal intervals (stall=0/75), got exit %s\n' "$status" >&2
+    cat -- "$test_dir/stdout" "$test_dir/stderr" >&2
+    exit 1
+fi
+
 for flag in --journey --repo --kind --session --label; do
     status=0
     HOME="$test_dir/home" bash "$callsign" claim "$flag" \
