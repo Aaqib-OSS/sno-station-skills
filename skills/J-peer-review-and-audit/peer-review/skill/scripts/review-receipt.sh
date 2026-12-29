@@ -115,6 +115,24 @@ for run, s in starts.items():
         entries.append((s["ts"], "FAILED", rd, cap, "-", "-", e.get("kind", "?"), names(s), why))
         uncovered.append((names(s), f"the review failed: {why}"))
 
+for run, e in ends.items():
+    if run in starts:
+        continue
+    # An end whose start fell outside the window (or was lost) still counts:
+    # a failed review must not vanish from the receipt or the --check gate.
+    rd, cap = e.get("round", 0), e.get("cap", 0)
+    if e.get("outcome") == "success":
+        # Same no-probe note as the paired branch above: the end line carries
+        # probe and kind, so a plan review crossing midnight still says so.
+        note = "" if (e.get("probe") is not False or e.get("kind") == "code") \
+               else "no evidence file — claims unverified, not refuted"
+        entries.append((e["ts"], "done", rd, cap, e.get("verdict", "?"),
+                        e.get("high", "-"), e.get("kind", "?"), names(e), note))
+    else:
+        why = e.get("failure") or e.get("outcome", "failed")
+        entries.append((e["ts"], "FAILED", rd, cap, "-", "-", e.get("kind", "?"), names(e), why))
+        uncovered.append((names(e), f"the review failed: {why}"))
+
 for r in refused:
     entries.append((r["ts"], "REFUSED", r.get("round", 0), r.get("cap", 0), "-", "-",
                     r.get("kind", "?"), names(r), f"{r.get('reason')}: {r.get('detail')}"))
